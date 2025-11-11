@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation : Décomposition de la lumière blanche</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        header h1 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .objectifs {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #667eea;
+        }
+
+        .objectifs h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .objectifs ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .objectifs li {
+            padding: 5px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .objectifs li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        #simulation {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        #simulation h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #physicsCanvas {
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto;
+            background: #000;
+            cursor: grab;
+        }
+
+        #physicsCanvas:active {
+            cursor: grabbing;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+        }
+
+        .control-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #495057;
+        }
+
+        input[type="range"] {
+            width: 150px;
+            margin: 0 10px;
+        }
+
+        input[type="checkbox"] {
+            transform: scale(1.5);
+            margin-right: 8px;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        button.active {
+            background: #28a745;
+        }
+
+        .info-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .info-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .info-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-card.infrarouge {
+            border-top: 5px solid #ff6b6b;
+        }
+
+        .info-card.visible {
+            border-top: 5px solid #667eea;
+        }
+
+        .info-card.ultraviolet {
+            border-top: 5px solid #4ecdc4;
+        }
+
+        .spectrum-bar {
+            height: 30px;
+            border-radius: 5px;
+            margin: 10px 0;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .spectrum-segment {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .health-warning {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .health-warning h4 {
+            color: #856404;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quiz-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .quiz-question {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .quiz-question h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .quiz-options label {
+            display: block;
+            padding: 8px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .quiz-options label:hover {
+            background: #e9ecef;
+        }
+
+        .quiz-options input[type="radio"] {
+            margin-right: 10px;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback.correct {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback.incorrect {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .score {
+            text-align: center;
+            font-size: 1.2em;
+            margin-top: 20px;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔬 Simulation : Décomposition de la lumière blanche</h1>
+            <div class="objectifs">
+                <h2>Objectifs d'apprentissage :</h2>
+                <ul>
+                    <li>Savoir que la lumière blanche est constituée de rayonnements de différentes couleurs</li>
+                    <li>Savoir que la lumière blanche est composée de rayonnements visibles et d'autres invisibles à l'œil nu</li>
+                    <li>Connaître l'existence des rayonnements infrarouges et ultraviolets</li>
+                    <li>Connaître les effets sur la santé d'une exposition excessive aux rayonnements infrarouges et ultraviolets</li>
+                </ul>
+            </div>
+        </header>
+
+        <section id="simulation">
+            <h2>🌈 Simulation interactive</h2>
+            <canvas id="physicsCanvas" width="900" height="400"></canvas>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>💡 Lumière :</label>
+                    <button id="toggleLight">Allumer la lumière</button>
+                </div>
+                
+                <div class="control-group">
+                    <label>🎚️ Intensité :</label>
+                    <input type="range" id="intensity" min="20" max="100" value="80">
+                    <span id="intensityValue">80%</span>
+                </div>
+
+                <div class="control-group">
+                    <label>🌡️ Détecteur IR :</label>
+                    <input type="checkbox" id="irDetector">
+                    <span>Afficher</span>
+                </div>
+
+                <div class="control-group">
+                    <label>💜 Détecteur UV :</label>
+                    <input type="checkbox" id="uvDetector">
+                    <span>Afficher</span>
+                </div>
+
+                <div class="control-group">
+                    <label>🎯 Prisme :</label>
+                    <button id="movePrisme">Déplacer librement</button>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <div class="info-card visible">
+                    <h3>👁️ Lumière visible</h3>
+                    <div class="spectrum-bar">
+                        <div class="spectrum-segment" style="background: #ff0000;">Rouge</div>
+                        <div class="spectrum-segment" style="background: #ff7f00;">Orange</div>
+                        <div class="spectrum-segment" style="background: #ffff00;">Jaune</div>
+                        <div class="spectrum-segment" style="background: #00ff00;">Vert</div>
+                        <div class="spectrum-segment" style="background: #0000ff;">Bleu</div>
+                        <div class="spectrum-segment" style="background: #4b0082;">Indigo</div>
+                        <div class="spectrum-segment" style="background: #9400d3;">Violet</div>
+                    </div>
+                    <p>Longueurs d'onde : 400-700 nm<br>
+                    Ce sont ces radiations que notre œil peut percevoir.</p>
+                </div>
+
+                <div class="info-card infrarouge">
+                    <h3>🌡️ Rayonnements infrarouges (IR)</h3>
+                    <p><strong>Invisibles à l'œil nu</strong><br>
+                    Longueurs d'onde : > 700 nm<br>
+                    Se ressentent comme de la <span style="color: #ff6b6b; font-weight: bold;">chaleur</span></p>
+                    
+                    <div class="health-warning">
+                        <h4>⚠️ Effets sur la santé</h4>
+                        <p><strong>Exposition excessive :</strong></p>
+                        <ul style="margin-left: 20px; margin-top: 5px;">
+                            <li>Coupure de chaleur (brûlure)</li>
+                            <li>Déshydratation de la peau</li>
+                            <li>Atteinte oculaire possible</li>
+                        </ul>
+                        <p style="margin-top: 8px;"><strong>Prévention :</strong> Protection par vêtements, crèmes barrieres, lunettes spéciales</p>
+                    </div>
+                </div>
+
+                <div class="info-card ultraviolet">
+                    <h3>☀️ Rayonnements ultraviolets (UV)</h3>
+                    <p><strong>Invisibles à l'œil nu</strong><br>
+                    Longueurs d'onde : < 400 nm<br>
+                    Peuvent provoquer la <span style="color: #4ecdc4; font-weight: bold;">fluorescence</span></p>
+                    
+                    <div class="health-warning">
+                        <h4>⚠️ Effets sur la santé</h4>
+                        <p><strong>Exposition excessive :</strong></p>
+                        <ul style="margin-left: 20px; margin-top: 5px;">
+                            <li>Coupures solaires (erythème)</li>
+                            <li>Vieillissement cutané prématuré</li>
+                            <li>Risque accru de cancers de la peau</li>
+                            <li>Cataracte et lésions oculaires</li>
+                        </ul>
+                        <p style="margin-top: 8px;"><strong>Prévention :</strong> Crème solaire (SPF 50+), lunettes UV400, vêtements protecteurs, limitation de l'exposition</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="quiz-section">
+            <h2>📝 Vérification des connaissances</h2>
+            
+            <div class="quiz-question" id="q1">
+                <h4>1. Que se passe-t-il quand la lumière blanche traverse un prisme ?</h4>
+                <div class="quiz-options">
+                    <label><input type="radio" name="q1" value="a"> Elle est absorbée</label>
+                    <label><input type="radio" name="q1" value="b"> Elle est décomposée en différentes couleurs</label>
+                    <label><input type="radio" name="q1" value="c"> Elle devient plus intense</label>
+                </div>
+                <div class="feedback" id="f1"></div>
+            </div>
+
+            <div class="quiz-question" id="q2">
+                <h4>2. Les rayonnements infrarouges sont :</h4>
+                <div class="quiz-options">
+                    <label><input type="radio" name="q2" value="a"> Visibles et chauds</label>
+                    <label><input type="radio" name="q2" value="b"> Invisibles et se ressentent comme de la chaleur</label>
+                    <label><input type="radio" name="q2" value="c"> Dangereux et toujours nocifs</label>
+                </div>
+                <div class="feedback" id="f2"></div>
+            </div>
+
+            <div class="quiz-question" id="q3">
+                <h4>3. Pourquoi faut-il se protéger des UV ?</h4>
+                <div class="quiz-options">
+                    <label><input type="radio" name="q3" value="a"> Ils rendent aveugle immédiatement</label>
+                    <label><input type="radio" name="q3" value="b"> Ils augmentent le risque de cancer de la peau et provoquent des coups de soleil</label>
+                    <label><input type="radio" name="q3" value="c"> Ils ne sont pas dangereux</label>
+                </div>
+                <div class="feedback" id="f3"></div>
+            </div>
+
+            <div class="quiz-question" id="q4">
+                <h4>4. La lumière blanche du soleil contient :</h4>
+                <div class="quiz-options">
+                    <label><input type="radio" name="q4" value="a"> Uniquement de la lumière visible</label>
+                    <label><input type="radio" name="q4" value="b"> Des radiations visibles et invisibles (IR et UV)</label>
+                    <label><input type="radio" name="q4" value="c"> Uniquement des UV dangereux</label>
+                </div>
+                <div class="feedback" id="f4"></div>
+            </div>
+
+            <button onclick="checkQuiz()" style="width: 100%; margin-top: 20px;">Vérifier mes réponses</button>
+            
+            <div class="score" id="score" style="display: none;"></div>
+        </section>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('physicsCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let lightOn = false;
+        let intensity = 0.8;
+        let irDetector = false;
+        let uvDetector = false;
+        let prismX = 300;
+        let prismY = 200;
+        let prismMoved = false;
+        let isDragging = false;
+
+        // Initialisation
+        function init() {
+            drawScene();
+            setupControls();
+            setupQuiz();
+        }
+
+        function drawScene() {
+            // Fond noir
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dessiner l'écran
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(600, 50, 250, 300);
+            ctx.strokeStyle = '#eee';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(600, 50, 250, 300);
+            ctx.fillStyle = '#eee';
+            ctx.font = '14px Arial';
+            ctx.fillText('Écran', 700, 40);
+
+            if (lightOn) {
+                drawLightBeam();
+                drawSpectrum();
+                
+                // Détecteurs
+                if (irDetector) drawIRDetector();
+                if (uvDetector) drawUVDetector();
+            }
+
+            // Dessiner la source lumineuse
+            drawLightSource();
+
+            // Dessiner le prisme
+            drawPrism();
+        }
+
+        function drawLightSource() {
+            const x = 50;
+            const y = 200;
+            
+            // Corps de la lampe
+            ctx.fillStyle = '#333';
+            ctx.fillRect(x, y - 30, 60, 60);
+            ctx.fillStyle = '#666';
+            ctx.fillRect(x + 5, y - 25, 50, 50);
+            
+            // Ampoule
+            if (lightOn) {
+                ctx.fillStyle = `rgba(255, 255, 200, ${intensity})`;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = 'rgba(255, 255, 200, 0.8)';
+            } else {
+                ctx.fillStyle = '#444';
+                ctx.shadowBlur = 0;
+            }
+            ctx.beginPath();
+            ctx.arc(x + 30, y, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Réinitialiser l'ombre
+            ctx.shadowBlur = 0;
+            
+            // Étiquette
+            ctx.fillStyle = '#eee';
+            ctx.font = '12px Arial';
+            ctx.fillText('Source de', x - 5, y + 45);
+            ctx.fillText('lumière', x + 5, y + 60);
+        }
+
+        function drawPrism() {
+            const x = prismX;
+            const y = prismY;
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 2;
+            
+            // Triangle
+            ctx.beginPath();
+            ctx.moveTo(x, y - 40);
+            ctx.lineTo(x - 30, y + 40);
+            ctx.lineTo(x + 30, y + 40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // Lignes de réfraction
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x - 20, y + 20);
+            ctx.lineTo(x - 10, y);
+            ctx.moveTo(x + 20, y + 20);
+            ctx.lineTo(x + 10, y);
+            ctx.stroke();
+            
+            // Indicateur de déplacement
+            if (!prismMoved) {
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText('Cliquez et', x - 20, y + 60);
+                ctx.fillText('glissez', x - 10, y + 75);
+            }
+        }
+
+        function drawLightBeam() {
+            const startX = 110;
+            const startY = 200;
+            const endX = prismX - 30;
+            const endY = prismY;
+            
+            // Faisceau avant le prisme
+            ctx.strokeStyle = `rgba(255, 255, 200, ${intensity * 0.6})`;
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            // Effet de halo
+            ctx.strokeStyle = `rgba(255, 255, 200, ${intensity * 0.2})`;
+            ctx.lineWidth = 16;
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+        }
+
+        function drawSpectrum() {
+            if (!prismMoved) return;
+            
+            const startX = prismX + 30;
+            const startY = prismY;
+            
+            // Spectre visible
+            const colors = [
+                { color: '#ff0000', label: 'R' },
+                { color: '#ff7f00', label: 'O' },
+                { color: '#ffff00', label: 'J' },
+                { color: '#00ff00', label: 'V' },
+                { color: '#0000ff', label: 'B' },
+                { color: '#4b0082', label: 'I' },
+                { color: '#9400d3', label: 'V' }
+            ];
+            
+            // Calculer la position sur l'écran
+            const screenX = 600;
+            const screenCenterY = 200;
+            
+            // Dessiner chaque composante avec intensité
+            colors.forEach((comp, index) => {
+                const angle = (index - 3) * 0.1;
+                const endX = screenX + 50;
+                const endY = screenCenterY + angle * 150;
+                
+                // Rayon individuel avec intensité
+                ctx.globalAlpha = intensity;
+                ctx.strokeStyle = comp.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+                
+                // Sur l'écran avec intensité
+                ctx.fillStyle = comp.color;
+                ctx.globalAlpha = intensity;
+                ctx.fillRect(screenX + 20, endY - 20, 5, 40);
+                
+                // Étiquette
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.fillText(comp.label, screenX + 25, endY + 5);
+            });
+            
+            // Réinitialiser l'alpha
+            ctx.globalAlpha = 1;
+            
+            // Zones invisibles
+            // UV (au-dessus du violet)
+            const uvY = screenCenterY - 60;
+            if (uvDetector) {
+                ctx.globalAlpha = intensity * 0.7;
+                ctx.fillStyle = 'rgba(138, 43, 226, 0.5)';
+                ctx.fillRect(screenX + 20, uvY - 10, 5, 30);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.fillText('UV', screenX + 10, uvY);
+                
+                // Effet fluorescent
+                ctx.globalAlpha = intensity * 0.3;
+                ctx.fillStyle = 'rgba(138, 43, 226, 0.3)';
+                ctx.fillRect(screenX + 30, uvY - 20, 50, 40);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText('Fluorescence', screenX + 35, uvY - 5);
+            } else {
+                ctx.globalAlpha = intensity * 0.3;
+                ctx.fillStyle = 'rgba(128, 128, 128, 0.3)';
+                ctx.fillRect(screenX + 20, uvY - 10, 5, 30);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#888';
+                ctx.font = '12px Arial';
+                ctx.fillText('UV?', screenX + 10, uvY);
+            }
+            
+            // IR (en dessous du rouge)
+            const irY = screenCenterY + 60;
+            if (irDetector) {
+                ctx.globalAlpha = intensity * 0.7;
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.fillRect(screenX + 20, irY - 10, 5, 30);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.fillText('IR', screenX + 10, irY + 30);
+                
+                // Indicateur de chaleur
+                ctx.globalAlpha = intensity * 0.4;
+                ctx.fillStyle = 'rgba(255, 100, 100, 0.4)';
+                ctx.beginPath();
+                ctx.arc(screenX + 50, irY + 5, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.font = '10px Arial';
+                ctx.fillText('Chaleur', screenX + 35, irY + 50);
+            } else {
+                ctx.globalAlpha = intensity * 0.3;
+                ctx.fillStyle = 'rgba(128, 128, 128, 0.3)';
+                ctx.fillRect(screenX + 20, irY - 10, 5, 30);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#888';
+                ctx.font = '12px Arial';
+                ctx.fillText('IR?', screenX + 10, irY + 30);
+            }
+            
+            // Réinitialiser l'alpha
+            ctx.globalAlpha = 1;
+        }
+
+        function drawIRDetector() {
+            // Thermomètre
+            ctx.globalAlpha = intensity;
+            ctx.fillStyle = 'silver';
+            ctx.fillRect(750, 250, 20, 80);
+            ctx.fillStyle = 'red';
+            ctx.fillRect(755, 260, 10, 60);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#fff';
+            ctx.font = '12px Arial';
+            ctx.fillText('IR', 745, 245);
+        }
+
+        function drawUVDetector() {
+            // Papier fluorescent
+            ctx.globalAlpha = intensity;
+            ctx.fillStyle = 'white';
+            ctx.fillRect(750, 120, 40, 30);
+            ctx.fillStyle = 'rgba(138, 43, 226, 0.6)';
+            ctx.fillRect(755, 125, 30, 20);
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#fff';
+            ctx.font = '12px Arial';
+            ctx.fillText('UV', 760, 110);
+        }
+
+        function setupControls() {
+            // Bouton allumer/éteindre
+            document.getElementById('toggleLight').addEventListener('click', function() {
+                lightOn = !lightOn;
+                this.textContent = lightOn ? 'Éteindre la lumière' : 'Allumer la lumière';
+                this.classList.toggle('active');
+                drawScene();
+            });
+
+            // Curseur intensité
+            document.getElementById('intensity').addEventListener('input', function() {
+                intensity = this.value / 100;
+                document.getElementById('intensityValue').textContent = this.value + '%';
+                drawScene();
+            });
+
+            // Détecteur IR
+            document.getElementById('irDetector').addEventListener('change', function() {
+                irDetector = this.checked;
+                drawScene();
+            });
+
+            // Détecteur UV
+            document.getElementById('uvDetector').addEventListener('change', function() {
+                uvDetector = this.checked;
+                drawScene();
+            });
+
+            // Bouton déplacer prisme
+            document.getElementById('movePrisme').addEventListener('click', function() {
+                prismMoved = true;
+                drawScene();
+                this.textContent = 'Mode libre activé';
+                this.disabled = true;
+            });
+
+            // Gestion du glisser-déposer du prisme
+            canvas.addEventListener('mousedown', function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // Vérifier si le clic est sur le prisme (zone triangulaire)
+                if (x >= prismX - 30 && x <= prismX + 30 && 
+                    y >= prismY - 40 && y <= prismY + 40) {
+                    isDragging = true;
+                    canvas.style.cursor = 'grabbing';
+                }
+            });
+
+            canvas.addEventListener('mousemove', function(e) {
+                if (isDragging) {
+                    const rect = canvas.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    // Limiter le déplacement dans la zone centrale
+                    prismX = Math.max(150, Math.min(450, x));
+                    prismY = Math.max(80, Math.min(320, y));
+                    prismMoved = true;
+                    
+                    drawScene();
+                }
+            });
+
+            canvas.addEventListener('mouseup', function() {
+                isDragging = false;
+                canvas.style.cursor = 'grab';
+            });
+
+            // Empêcher le déplacement si on sort du canvas
+            canvas.addEventListener('mouseleave', function() {
+                isDragging = false;
+                canvas.style.cursor = 'grab';
+            });
+        }
+
+        function setupQuiz() {
+            // Ajouter des événements aux questions
+            const questions = document.querySelectorAll('input[type="radio"]');
+            questions.forEach(q => {
+                q.addEventListener('change', function() {
+                    const feedback = this.closest('.quiz-question').querySelector('.feedback');
+                    feedback.style.display = 'none';
+                });
+            });
+        }
+
+        function checkQuiz() {
+            const answers = {
+                q1: 'b',
+                q2: 'b',
+                q3: 'b',
+                q4: 'b'
+            };
+
+            let score = 0;
+            const total = Object.keys(answers).length;
+
+            for (let q in answers) {
+                const selected = document.querySelector(`input[name="${q}"]:checked`);
+                const feedback = document.getElementById(`f${q.slice(-1)}`);
+                
+                if (selected) {
+                    if (selected.value === answers[q]) {
+                        feedback.textContent = '✅ Correct !';
+                        feedback.className = 'feedback correct';
+                        feedback.style.display = 'block';
+                        score++;
+                    } else {
+                        feedback.textContent = '❌ Incorrect. Réfléchissez bien à la simulation.';
+                        feedback.className = 'feedback incorrect';
+                        feedback.style.display = 'block';
+                    }
+                } else {
+                    feedback.textContent = '❌ Vous n\'avez pas répondu à cette question.';
+                    feedback.className = 'feedback incorrect';
+                    feedback.style.display = 'block';
+                }
+            }
+
+            const scoreDiv = document.getElementById('score');
+            scoreDiv.style.display = 'block';
+            scoreDiv.innerHTML = `🎯 Votre score : <strong>${score}/${total}</strong><br>` + 
+                (score === total ? '🎉 Parfait ! Vous avez bien compris la leçon.' : 
+                 score >= total/2 ? '👍 Bon travail ! Continuez à vous entraîner.' : 
+                 '💪 Encore un petit effort ! Relisez les informations ci-dessus.');
+            
+            // Faire défiler jusqu'au score
+            scoreDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Démarrer l'application
+        init();
+    </script>
+</body>
+</html>
